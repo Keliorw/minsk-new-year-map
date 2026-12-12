@@ -10,4 +10,4 @@
 
 Ссылка на конкретное место: `#p=<id>`, сразу на его фото: `#photo=<id>` (id — в `data.js`).
 
-Файлы: `index.html` — страница (Leaflet), `data.js` — список мест (собирается `build.py` из `places.py` и координат `geo.json`), `photos.js` — фото к местам (собирается `photos.py`).
+Файлы: `index.html` — страница (MapLibre GL + векторная подложка OpenFreeMap, данные OpenStreetMap), `data.js` — список мест (собирается `build.py` из `places.py` и координат `geo.json`), `photos.js` — фото к местам (собирается `photos.py`).

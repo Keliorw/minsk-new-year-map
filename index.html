@@ -4,108 +4,129 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Новогодний Минск 2026/27 — карта</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<meta name="description" content="Ёлки, фотозоны, новогодние инсталляции, заведения, катки и события Минска на одной карте.">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 <script src="data.js"></script>
 <script src="photos.js"></script>
 <style>
   :root{
-    --bg:#0b1324; --panel:#111b30; --card:#16223b; --line:#24324f; --text:#e8eefb; --muted:#93a3c3;
-    --gold:#f5c451; --red:#ff5a5f; --green:#3ddc97; --blue:#6cb8ff; --violet:#c08bff; --ice:#9ff0ff;
+    --bg:#f2f3f5; --panel:#fff; --card:#fff; --line:#e6e8ec; --text:#1c2230; --muted:#6b7385;
+    --red:#e2343f; --green:#1f9d55; --gold:#f2a516; --blue:#2f80ed; --shadow:0 1px 2px rgba(20,30,50,.06),0 4px 14px rgba(20,30,50,.07);
   }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  .app{display:grid;grid-template-columns:420px 1fr;height:100vh}
-  aside{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
-  header{padding:18px 18px 12px;border-bottom:1px solid var(--line)}
+  .app{display:grid;grid-template-columns:430px 1fr;height:100vh}
+  .app > *{min-width:0;min-height:0}
+  aside{background:var(--bg);display:flex;flex-direction:column;min-height:0;box-shadow:2px 0 12px rgba(20,30,50,.08);z-index:2}
+  header{position:relative;overflow:hidden;padding:18px 18px 14px;color:#fff;
+    background:radial-gradient(120% 140% at 0% 0%,#2a7a4b 0%,#14532d 45%,#0f3b22 100%)}
+  header canvas{position:absolute;inset:0;pointer-events:none}
+  header > *{position:relative}
   h1{margin:0;font-size:22px;letter-spacing:.2px}
-  h1 span{color:var(--gold)}
-  .sub{color:var(--muted);font-size:13px;margin-top:4px}
-  .dates{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
-  .dates div{flex:0 0 auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 9px;font-size:12px;color:var(--muted)}
-  .dates b{display:block;color:var(--gold);font-size:13px}
-  .controls{padding:10px 18px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
-  .chips{display:flex;flex-wrap:wrap;gap:6px}
-  .chip{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:5px 10px;font-size:13px;cursor:pointer;user-select:none;display:flex;align-items:center;gap:6px}
-  .chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
-  .chip.off{opacity:.38}
-  .row{display:flex;gap:8px;align-items:center}
-  input[type=search]{flex:1;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:8px 10px;font-size:14px;outline:none}
-  label.tog{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center;white-space:nowrap;cursor:pointer}
-  .list{overflow-y:auto;padding:10px 12px 24px;flex:1}
-  .count{color:var(--muted);font-size:12px;padding:0 6px 8px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 13px;margin-bottom:9px;cursor:pointer;transition:border-color .15s, transform .15s}
-  .card:hover{border-color:#3a4d76}
-  .card.active{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
-  .card h3{margin:0 0 3px;font-size:15px;display:flex;gap:8px;align-items:flex-start}
-  .card h3 .num{flex:0 0 auto;width:22px;height:22px;border-radius:50%;font-size:11px;display:grid;place-items:center;color:#0b1324;font-weight:700;margin-top:-1px}
-  .addr{color:var(--muted);font-size:12.5px}
-  .badge{display:inline-block;font-size:11.5px;border-radius:6px;padding:2px 7px;margin:6px 6px 0 0;font-weight:600}
-  .b-open{background:rgba(61,220,151,.15);color:var(--green)}
-  .b-partial{background:rgba(245,196,81,.15);color:var(--gold)}
-  .b-soon{background:rgba(108,184,255,.15);color:var(--blue)}
-  .b-ig{background:rgba(255,90,140,.15);color:#ff7aa8}
-  .card p{margin:7px 0 0;font-size:13.5px;color:#cdd7ec}
-  .when{font-size:12.5px;color:var(--ice);margin-top:6px}
-  .tip{font-size:12.5px;margin-top:7px;padding:7px 9px;border-radius:9px;background:rgba(255,90,140,.08);border:1px dashed rgba(255,122,168,.35);color:#ffc2d6}
-  .links{margin-top:8px;display:flex;gap:10px;font-size:12.5px}
-  .links a{color:var(--blue);text-decoration:none}
-  .links a:hover{text-decoration:underline}
-  #map{height:100vh;background:#0a0f1c}
-  .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#16223b;color:var(--text);border:1px solid #2d3d60}
-  .leaflet-popup-content{margin:12px 14px;max-width:300px}
-  .leaflet-popup-content h4{margin:0 0 4px;font-size:15px}
-  .leaflet-popup-content p{margin:6px 0 0;font-size:13px;color:#cdd7ec}
-  .leaflet-container a.leaflet-popup-close-button{color:var(--muted)}
-  .pin{width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;border:2px solid rgba(255,255,255,.85);box-shadow:0 0 14px var(--glow)}
-  .pin span{transform:rotate(45deg);font-size:13px;line-height:1}
-  .pin.soon{opacity:.55;border-style:dashed}
-  .pin.sel{outline:3px solid var(--gold);outline-offset:2px}
-  .legend{position:absolute;right:12px;bottom:22px;z-index:500;background:rgba(17,27,48,.92);border:1px solid var(--line);border-radius:12px;padding:9px 11px;font-size:12px;color:var(--muted);line-height:1.7}
-  .legend b{color:var(--text)}
-  footer{padding:10px 18px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted)}
-  footer a{color:var(--muted)}
-  details.ig{margin:0 6px 10px;background:linear-gradient(135deg,rgba(255,90,140,.10),rgba(192,139,255,.10));border:1px solid rgba(255,122,168,.3);border-radius:14px;padding:10px 12px}
-  details.ig summary{cursor:pointer;font-weight:600;font-size:14px}
-  details.ig ul{margin:8px 0 0;padding-left:18px;font-size:13px;color:#e3d6f5}
-  details.ig li{margin-bottom:5px}
-  .ph{margin:8px 0 2px;position:relative;border-radius:10px;overflow:hidden;background:#0d1628;aspect-ratio:16/10;cursor:zoom-in}
-  .ph img{width:100%;height:100%;object-fit:cover;display:block}
-  .ph .cnt{position:absolute;right:7px;bottom:7px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;border-radius:7px;padding:2px 7px}
-  .ph .src{position:absolute;left:7px;bottom:7px;background:rgba(0,0,0,.55);color:#cfd8ea;font-size:11px;border-radius:6px;padding:2px 6px;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .noph{margin:8px 0 2px;border:1px dashed var(--line);border-radius:10px;padding:10px;font-size:12.5px;color:var(--muted);text-align:center}
+  h1 span{color:#ffd166}
+  .sub{color:rgba(255,255,255,.8);font-size:13px;margin-top:4px}
+  .dates{display:flex;gap:6px;overflow-x:auto;padding:12px 0 0;scrollbar-width:none}
+  .dates div{flex:0 0 auto;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:6px 9px;font-size:12px;color:rgba(255,255,255,.85);backdrop-filter:blur(3px)}
+  .dates b{display:block;color:#ffd166;font-size:13px}
+  .controls{padding:12px 14px 10px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:9px}
+  .search{display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:12px;padding:0 12px;border:1px solid transparent}
+  .search:focus-within{border-color:var(--blue);background:#fff}
+  .search input{flex:1;border:0;background:transparent;padding:10px 0;font-size:15px;outline:none;color:var(--text)}
+  .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:1px}
+  .chip{flex:0 0 auto;border:1px solid var(--line);background:#fff;color:var(--text);border-radius:999px;padding:6px 11px;font-size:13px;cursor:pointer;user-select:none;display:flex;align-items:center;gap:6px;transition:.15s}
+  .chip .ic{font-size:14px}
+  .chip .n{color:var(--muted);font-size:12px}
+  .chip.on{background:var(--c);border-color:var(--c);color:#fff}
+  .chip.on .n{color:rgba(255,255,255,.85)}
+  label.tog{font-size:13px;color:var(--muted);display:flex;gap:7px;align-items:center;cursor:pointer;user-select:none}
+  .list{overflow-y:auto;padding:12px 12px 24px;flex:1}
+  .count{color:var(--muted);font-size:12.5px;padding:0 4px 8px}
+  .card{background:var(--card);border-radius:14px;padding:12px 13px 11px;margin-bottom:10px;cursor:pointer;box-shadow:var(--shadow);border:2px solid transparent;transition:border-color .15s, transform .15s}
+  .card:hover{transform:translateY(-1px)}
+  .card.active{border-color:var(--blue)}
+  .card h3{margin:0 0 2px;font-size:15.5px;display:flex;gap:9px;align-items:flex-start;line-height:1.3}
+  .card h3 .ic{flex:0 0 auto;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:14px;margin-top:-2px}
+  .addr{color:var(--muted);font-size:13px;padding-left:37px}
+  .badges{margin-top:7px}
+  .badge{display:inline-block;font-size:12px;border-radius:7px;padding:2px 8px;margin:0 5px 4px 0;font-weight:600}
+  .b-open{background:#e5f6ec;color:#167a42}
+  .b-partial{background:#fff4dc;color:#a36a00}
+  .b-soon{background:#e8f0fd;color:#2563c4}
+  .b-ig{background:#fde8f0;color:#c2185b}
+  .card p{margin:4px 0 0;font-size:13.8px;color:#384152}
+  .when{font-size:13px;color:#2b4a7a;margin-top:6px}
+  .tip{font-size:13px;margin-top:7px;padding:7px 9px;border-radius:10px;background:#fdf0f5;color:#8c1d4f}
+  .links{margin-top:9px;display:flex;gap:8px;flex-wrap:wrap}
+  .links a{font-size:13px;color:var(--blue);text-decoration:none;background:#eef4fe;border-radius:8px;padding:4px 9px}
+  .links a:hover{background:#dfeafd}
+  .ph{margin:9px 0 2px;position:relative;border-radius:11px;overflow:hidden;background:#e9ecf1;aspect-ratio:16/10;cursor:zoom-in}
+  .ph img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
+  .ph:hover img{transform:scale(1.03)}
+  .ph .cnt{position:absolute;right:7px;bottom:7px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;border-radius:7px;padding:2px 7px}
+  .ph .src{position:absolute;left:7px;bottom:7px;background:rgba(0,0,0,.45);color:#fff;font-size:11px;border-radius:6px;padding:2px 6px;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .noph{margin:9px 0 2px;border:1px dashed #d5d9e0;border-radius:11px;padding:10px;font-size:13px;color:var(--muted);text-align:center;background:#fafbfc}
   .noph a{color:var(--blue)}
-  .pop-ph{width:100%;height:150px;object-fit:cover;border-radius:8px;margin:6px 0 2px;cursor:zoom-in;display:block}
-  #lb{position:fixed;inset:0;z-index:2000;background:rgba(4,8,18,.94);display:none;align-items:center;justify-content:center;flex-direction:column}
-  #lb.on{display:flex}
-  #lb img{max-width:92vw;max-height:78vh;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
-  #lb .cap{margin-top:12px;color:#dfe6f5;font-size:14px;text-align:center;max-width:90vw}
-  #lb .cap a{color:var(--blue)}
-  #lb .ttl{color:var(--gold);font-weight:600;margin-bottom:10px;font-size:16px;text-align:center;padding:0 60px}
-  #lb button{position:absolute;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:26px;width:52px;height:52px;border-radius:50%;cursor:pointer}
-  #lb .prev{left:18px;top:50%} #lb .next{right:18px;top:50%} #lb .x{right:18px;top:18px;font-size:22px}
-  #lb .thumbs{display:flex;gap:6px;margin-top:12px}
-  #lb .thumbs img{width:64px;height:44px;object-fit:cover;border-radius:6px;opacity:.5;cursor:pointer;box-shadow:none}
-  #lb .thumbs img.on{opacity:1;outline:2px solid var(--gold)}
-  canvas#snow{position:fixed;inset:0;pointer-events:none;z-index:1000}
+  details.ig{margin:0 0 10px;background:linear-gradient(135deg,#fff0f5,#f3ecff);border-radius:14px;padding:10px 13px;box-shadow:var(--shadow)}
+  details.ig summary{cursor:pointer;font-weight:600;font-size:14px}
+  details.ig ul{margin:8px 0 0;padding-left:18px;font-size:13.5px;color:#3d3350}
+  details.ig li{margin-bottom:5px}
+  footer{padding:9px 16px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted);background:#fff}
+  footer a{color:var(--muted)}
+  /* карта */
   .mapwrap{position:relative}
-  .toggleList{display:none}
+  #map{position:absolute;inset:0}
+  .mk{width:34px;height:34px;cursor:pointer}
+  .mk .pin{position:relative;width:34px;height:34px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:var(--c);
+    box-shadow:0 2px 6px rgba(0,0,0,.3);border:2.5px solid #fff;display:grid;place-items:center;transition:transform .15s}
+  .mk .pin span{transform:rotate(45deg);font-size:15px;line-height:1}
+  .mk.soon .pin{filter:saturate(.35) brightness(1.08);opacity:.85}
+  .mk.partial .pin::after{content:'';position:absolute;right:-5px;top:-5px;width:11px;height:11px;border-radius:50%;background:#ffd166;border:2px solid #fff;transform:rotate(45deg)}
+  .mk .lbl{display:none;position:absolute;left:42px;top:5px;background:#fff;color:var(--text);font-size:12px;font-weight:600;padding:3px 8px;border-radius:8px;
+    box-shadow:0 1px 4px rgba(0,0,0,.2);white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+  .z15 .mk .lbl{display:block}
+  .mk:hover .pin,.mk.sel .pin{transform:rotate(-45deg) scale(1.18)}
+  .mk.sel .lbl{display:block;background:var(--blue);color:#fff}
+  .mk.sel{z-index:5}
+  .maplibregl-popup-content{border-radius:14px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.18);font:14px/1.45 system-ui,sans-serif;color:var(--text)}
+  .maplibregl-popup-close-button{font-size:20px;right:6px;top:4px;color:var(--muted)}
+  .pop h4{margin:0 22px 2px 0;font-size:15.5px}
+  .pop .a{color:var(--muted);font-size:12.5px}
+  .pop p{margin:6px 0 0;font-size:13px;color:#384152}
+  .pop-ph{width:100%;height:150px;object-fit:cover;border-radius:10px;margin:8px 0 4px;cursor:zoom-in;display:block}
+  .legend{position:absolute;left:12px;bottom:28px;z-index:3;background:rgba(255,255,255,.95);border-radius:12px;padding:8px 11px;font-size:12px;color:var(--muted);line-height:1.75;box-shadow:var(--shadow)}
+  .legend b{color:var(--text)}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+  .mapbtns{position:absolute;right:10px;top:150px;z-index:3;display:flex;flex-direction:column;gap:6px}
+  .mapbtns button{width:36px;height:36px;border-radius:10px;border:0;background:#fff;box-shadow:var(--shadow);cursor:pointer;font-size:15px;font-weight:700;color:var(--text)}
+  .mapbtns button.on{background:var(--blue);color:#fff}
+  /* лайтбокс */
+  #lb{position:fixed;inset:0;z-index:2000;background:rgba(10,14,24,.92);display:none;align-items:center;justify-content:center;flex-direction:column}
+  #lb.on{display:flex}
+  #lb img.main{max-width:92vw;max-height:76vh;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+  #lb .cap{margin-top:12px;color:#e6ebf5;font-size:14px;text-align:center;max-width:90vw}
+  #lb .cap a{color:#8ab8ff}
+  #lb .ttl{color:#fff;font-weight:600;margin-bottom:10px;font-size:16px;text-align:center;padding:0 60px}
+  #lb button{position:absolute;background:rgba(255,255,255,.12);border:0;color:#fff;font-size:26px;width:50px;height:50px;border-radius:50%;cursor:pointer}
+  #lb .prev{left:18px;top:50%} #lb .next{right:18px;top:50%} #lb .x{right:18px;top:18px;font-size:20px}
+  #lb .thumbs{display:flex;gap:6px;margin-top:12px}
+  #lb .thumbs img{width:64px;height:44px;object-fit:cover;border-radius:7px;opacity:.5;cursor:pointer}
+  #lb .thumbs img.on{opacity:1;outline:2px solid #fff}
   @media (max-width:860px){
-    .app{grid-template-columns:1fr;grid-template-rows:55vh 45vh}
-    .mapwrap{order:1} aside{order:2;border-right:0;border-top:1px solid var(--line)}
-    #map{height:55vh}
-    header .dates{display:none}
-    .legend{display:none}
+    .app{grid-template-columns:1fr;grid-template-rows:52vh 48vh}
+    .mapwrap{order:1} aside{order:2}
+    header{padding:12px 14px 10px} h1{font-size:18px} .sub,.dates{display:none}
+    .legend{display:none} .mapbtns{top:10px;left:10px;right:auto}
   }
 </style>
 </head>
 <body>
-<canvas id="snow"></canvas>
 <div id="lb"><button class="x" title="Закрыть">✕</button><button class="prev">‹</button><button class="next">›</button>
-  <div class="ttl"></div><img alt=""><div class="cap"></div><div class="thumbs"></div></div>
+  <div class="ttl"></div><img class="main" alt=""><div class="cap"></div><div class="thumbs"></div></div>
 <div class="app">
   <aside>
     <header>
+      <canvas id="snow"></canvas>
       <h1>Новогодний Минск <span>2026/27</span></h1>
       <div class="sub">Ёлки, фотозоны, инсталляции, заведения и события. Собрано 12 декабря 2026.</div>
       <div class="dates">
@@ -119,71 +140,42 @@
       </div>
     </header>
     <div class="controls">
+      <div class="search">🔍<input type="search" id="q" placeholder="Поиск: ёлка, каток, Комсомольская…"></div>
       <div class="chips" id="chips"></div>
-      <div class="row">
-        <input type="search" id="q" placeholder="Поиск: ёлка, каток, Комсомольская…">
-        <label class="tog"><input type="checkbox" id="onlyOpen"> только открытые</label>
-      </div>
+      <label class="tog"><input type="checkbox" id="onlyOpen"> Только то, что открыто сейчас</label>
     </div>
     <div class="list" id="list"></div>
     <footer>
-      Источники: Onlíner, CityDog, 4b.by, Минск-Новости, realt.by, myfin, persik.by, relax.by, Instagram заведений.
-      Карта © Esri, © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>.
-      Время работы и условия частных площадок могут меняться — проверяйте перед поездкой.
+      Источники: Onlíner, CityDog, Наша Ніва, СБ, 4b.by, Минск-Новости, realt.by, myfin, relax.by, Instagram заведений.
+      Карта: <a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>.
+      Часы работы и условия частных площадок могут меняться.
     </footer>
   </aside>
   <div class="mapwrap">
     <div id="map"></div>
-    <div class="legend">
-      <b>Статус метки</b><br>
-      ● яркая — открыто уже сейчас<br>
-      ◐ ёлка стоит, огни с 15.12<br>
-      ◌ пунктир — откроется позже
-    </div>
+    <div class="mapbtns"><button id="b3d" title="Объёмные здания">3D</button><button id="ball" title="Показать все места">⤢</button></div>
+    <div class="legend" id="legend"></div>
   </div>
 </div>
 
 <script>
 const CATS = {
-  city:  {label:'Городские ёлки', color:'#f5c451', icon:'🎄'},
-  mall:  {label:'ТЦ и витрины',   color:'#c08bff', icon:'🎁'},
-  cafe:  {label:'Заведения и фотозоны', color:'#ff5a8c', icon:'☕'},
-  show:  {label:'Шоу и пространства', color:'#6cb8ff', icon:'✨'},
-  event: {label:'События и ярмарки', color:'#3ddc97', icon:'🎪'},
-  rink:  {label:'Катки', color:'#9ff0ff', icon:'⛸️'},
+  city:  {label:'Ёлки',      color:'#e2343f', icon:'🎄'},
+  mall:  {label:'ТЦ и витрины', color:'#8e44ad', icon:'🎁'},
+  cafe:  {label:'Заведения', color:'#e8590c', icon:'☕'},
+  show:  {label:'Шоу',       color:'#2f80ed', icon:'✨'},
+  event: {label:'События',   color:'#1f9d55', icon:'🎪'},
+  rink:  {label:'Катки',     color:'#0aa5b8', icon:'⛸️'},
 };
-const STATE = {open:['b-open','Открыто'], partial:['b-partial','Стоит, огни с 15.12'], soon:['b-soon','Скоро']};
+const STATE = {open:'b-open', partial:'b-partial', soon:'b-soon'};
 const P = window.PLACES;
-P.forEach((p,i)=>p.n=i+1);
-
-const map = L.map('map',{zoomControl:true}).setView([53.906,27.556],13);
-const ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/';
-L.tileLayer(ESRI+'World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',{
-  maxZoom:19, maxNativeZoom:16, attribution:'Tiles © Esri — Esri, HERE, Garmin, © OpenStreetMap contributors'
-}).addTo(map);
-L.tileLayer(ESRI+'World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:19, maxNativeZoom:16}).addTo(map);
-
 const esc = s => (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const short = a => a.replace(', Минск','');
 const ymaps = p => `https://yandex.by/maps/?pt=${p.lon},${p.lat}&z=17&l=map&text=${encodeURIComponent(p.addr)}`;
 const route = p => `https://yandex.by/maps/?rtext=~${p.lat},${p.lon}&rtt=auto`;
+const gis  = p => `https://2gis.by/minsk/search/${encodeURIComponent(p.addr.replace(', Минск',''))}`;
 
-function pinIcon(p, sel){
-  const c = CATS[p.cat];
-  return L.divIcon({className:'', iconSize:[26,26], iconAnchor:[13,26], popupAnchor:[0,-24],
-    html:`<div class="pin ${p.state==='soon'?'soon':''} ${sel?'sel':''}" style="background:${c.color};--glow:${c.color}"><span>${c.icon}</span></div>`});
-}
-function popupHtml(p){
-  const st = STATE[p.state];
-  const ps = photos(p.id);
-  return `<h4>${esc(p.name)}</h4><div class="addr">${esc(p.addr.replace(', Минск',''))}</div>
-    ${ps.length?`<img class="pop-ph" src="${esc(ps[0].u)}" referrerpolicy="no-referrer" data-pid="${p.id}" onerror="phErr(this)" title="Открыть фото (${ps.length})">`:''}
-    <span class="badge ${st[0]}">${esc(p.status)}</span>
-    <p>${esc(p.desc)}</p>
-    ${p.when?`<div class="when">🕒 ${esc(p.when)}</div>`:''}
-    ${p.tip?`<div class="tip">📸 ${esc(p.tip)}</div>`:''}
-    <div class="links"><a href="${ymaps(p)}" target="_blank">Яндекс Карты</a><a href="${route(p)}" target="_blank">Маршрут</a></div>`;
-}
-
+// ── фото ──
 const PH = window.PHOTOS || {};
 const IGLINK = {
   relouis:'https://www.instagram.com/relouis.by/reel/DgpgvlwoTZ2/',
@@ -191,7 +183,7 @@ const IGLINK = {
   ticketpro:'https://www.instagram.com/ticketproby/reel/DgiFa8sxjKz/'
 };
 const photos = id => (PH[id]||[]).filter(x=>!x.bad);
-function markBad(id,u){ (PH[id]||[]).forEach(x=>{ if(x.u===u) x.bad=true; }); }
+const markBad = (id,u) => (PH[id]||[]).forEach(x=>{ if(x.u===u) x.bad=true; });
 function photoBlock(p){
   const ps = photos(p.id);
   if(!ps.length){
@@ -204,23 +196,25 @@ function photoBlock(p){
 }
 window.phErr = img => {
   const id = img.dataset.pid; markBad(id, img.getAttribute('src'));
-  const ps = photos(id), box = img.closest('.ph, .leaflet-popup-content');
-  if(ps.length){ img.src = ps[0].u; const s = box && box.querySelector('.src'); if(s) s.textContent = ps[0].s;
-    const c = box && box.querySelector('.cnt'); if(c){ if(ps.length>1) c.textContent='📷 '+ps.length; else c.remove(); } }
-  else { const ph = img.closest('.ph'); if(ph) ph.outerHTML = '<div class="noph">📷 Фото не загрузилось</div>'; else img.remove(); }
+  const ps = photos(id), box = img.closest('.ph');
+  if(ps.length){ img.src = ps[0].u;
+    if(box){ const s = box.querySelector('.src'); if(s) s.textContent = ps[0].s;
+      const c = box.querySelector('.cnt'); if(c){ if(ps.length>1) c.textContent='📷 '+ps.length; else c.remove(); } } }
+  else if(box) box.outerHTML = '<div class="noph">📷 Фото не загрузилось</div>';
+  else img.remove();
 };
-// лайтбокс
 const lb = document.getElementById('lb'); let lbId=null, lbI=0;
-function openLb(id, i){ if(!photos(id).length) return; lbId=id; lbI=i||0; lb.classList.add('on'); drawLb(); }
+function openLb(id,i){ if(!photos(id).length) return; lbId=id; lbI=i||0; lb.classList.add('on'); drawLb(); }
 function drawLb(){
   const ps = photos(lbId); if(!ps.length){ lb.classList.remove('on'); return; }
   lbI = (lbI+ps.length)%ps.length; const f = ps[lbI], p = P.find(x=>x.id===lbId);
   lb.querySelector('.ttl').textContent = p.name;
-  const im = lb.querySelector('img'); im.referrerPolicy='no-referrer'; im.src = f.u;
+  const im = lb.querySelector('img.main'); im.referrerPolicy='no-referrer'; im.src = f.u;
   im.onerror = () => { markBad(lbId, f.u); drawLb(); };
   lb.querySelector('.cap').innerHTML = `${f.c?esc(f.c)+' · ':''}Фото: <a href="${esc(f.l)}" target="_blank">${esc(f.s)}</a> · ${lbI+1}/${ps.length}`;
-  lb.querySelector('.thumbs').innerHTML = ps.length>1 ? ps.map((x,j)=>`<img src="${esc(x.u)}" referrerpolicy="no-referrer" class="${j===lbI?'on':''}" data-j="${j}">`).join('') : '';
-  lb.querySelectorAll('.thumbs img').forEach(t=>{ t.onclick=()=>{lbI=+t.dataset.j; drawLb();};
+  const th = lb.querySelector('.thumbs');
+  th.innerHTML = ps.length>1 ? ps.map((x,j)=>`<img src="${esc(x.u)}" referrerpolicy="no-referrer" class="${j===lbI?'on':''}" data-j="${j}">`).join('') : '';
+  th.querySelectorAll('img').forEach(t=>{ t.onclick=()=>{lbI=+t.dataset.j; drawLb();};
     t.onerror=()=>{ const cur=photos(lbId)[lbI]; markBad(lbId, ps[+t.dataset.j].u); lbI=Math.max(0,photos(lbId).indexOf(cur)); drawLb(); }; });
   lb.querySelector('.prev').style.display = lb.querySelector('.next').style.display = ps.length>1?'':'none';
 }
@@ -230,43 +224,86 @@ lb.querySelector('.next').onclick = e => { e.stopPropagation(); lbI++; drawLb();
 lb.onclick = e => { if(e.target===lb) lb.classList.remove('on'); };
 addEventListener('keydown', e => { if(!lb.classList.contains('on')) return;
   if(e.key==='Escape') lb.classList.remove('on'); if(e.key==='ArrowLeft'){lbI--;drawLb();} if(e.key==='ArrowRight'){lbI++;drawLb();} });
-document.addEventListener('click', e => { const ph = e.target.closest('.ph, .pop-ph'); if(!ph) return; e.stopPropagation();
-  openLb(ph.dataset.ph || ph.dataset.pid, 0); }, true);
+document.addEventListener('click', e => { const ph = e.target.closest('.ph, .pop-ph'); if(!ph) return;
+  e.stopPropagation(); openLb(ph.dataset.ph || ph.dataset.pid, 0); }, true);
+
+// ── карта ──
+const BOUNDS = (() => { const c = P.filter(p=>p.lat<53.95);
+  return [[Math.min(...c.map(p=>p.lon)),Math.min(...c.map(p=>p.lat))],[Math.max(...c.map(p=>p.lon)),Math.max(...c.map(p=>p.lat))]]; })();
+const map = new maplibregl.Map({
+  container:'map', style:'https://tiles.openfreemap.org/styles/liberty',
+  bounds:BOUNDS, fitBoundsOptions:{padding:50}, maxPitch:65, attributionControl:{compact:true}
+});
+map.addControl(new maplibregl.NavigationControl({visualizePitch:true}), 'top-right');
+map.addControl(new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true}}), 'top-right');
+
+map.on('style.load', () => {
+  // подписи по-русски (если есть), иначе как в OSM
+  for(const l of map.getStyle().layers){
+    if(l.type!=='symbol') continue;
+    const tf = map.getLayoutProperty(l.id,'text-field');
+    if(tf && JSON.stringify(tf).includes('name')) map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:ru'],['get','name']]);
+  }
+  // чуть «теплее» здания, как на городских картах
+  if(map.getLayer('building-3d')) map.setPaintProperty('building-3d','fill-extrusion-color','#e4ddd2');
+});
+const zoomCls = () => document.getElementById('map').classList.toggle('z15', map.getZoom()>=14.6);
+map.on('zoom', zoomCls); map.on('load', zoomCls);
+
+function popupHtml(p){
+  const ps = photos(p.id);
+  return `<div class="pop"><h4>${esc(p.name)}</h4><div class="a">${esc(short(p.addr))}</div>
+    ${ps.length?`<img class="pop-ph" src="${esc(ps[0].u)}" referrerpolicy="no-referrer" data-pid="${p.id}" onerror="phErr(this)" title="Открыть фото (${ps.length})">`:''}
+    <span class="badge ${STATE[p.state]}">${esc(p.status)}</span>
+    ${p.when?`<div class="when">🕒 ${esc(p.when)}</div>`:''}
+    <div class="links"><a href="${route(p)}" target="_blank">Маршрут</a><a href="${gis(p)}" target="_blank">2ГИС</a><a href="${ymaps(p)}" target="_blank">Яндекс</a></div></div>`;
+}
 
 const markers = {};
 P.forEach(p=>{
-  const m = L.marker([p.lat,p.lon],{icon:pinIcon(p),title:p.name}).bindPopup(()=>popupHtml(p),{maxWidth:320});
-  m.on('click',()=>select(p.id,false));
-  markers[p.id]=m;
+  const c = CATS[p.cat], el = document.createElement('div');
+  el.className = `mk ${p.state}`; el.style.setProperty('--c', c.color);
+  el.innerHTML = `<div class="pin"><span>${c.icon}</span></div><div class="lbl">${esc(p.name.split(' — ')[0])}</div>`;
+  const popup = new maplibregl.Popup({offset:[0,-44], maxWidth:'310px', focusAfterOpen:false});
+  popup.on('open', () => popup.setHTML(popupHtml(p)));
+  const m = new maplibregl.Marker({element:el, anchor:'bottom', offset:[0,-7]}).setLngLat([p.lon,p.lat]).setPopup(popup);
+  el.addEventListener('click', () => select(p.id,false));
+  markers[p.id] = {m, el, on:false};
 });
 
-const active = new Set(Object.keys(CATS));
+// ── список и фильтры ──
+const active = new Set();   // пусто = все категории
 const chips = document.getElementById('chips');
+const allChip = document.createElement('div');
+allChip.className='chip on'; allChip.style.setProperty('--c','#1c2230'); allChip.innerHTML=`Все <span class="n">${P.length}</span>`;
+allChip.onclick=()=>{ active.clear(); syncChips(); render(); };
+chips.appendChild(allChip);
 Object.entries(CATS).forEach(([k,c])=>{
   const el = document.createElement('div');
-  el.className='chip'; el.dataset.k=k;
-  el.innerHTML=`<i style="background:${c.color}"></i>${c.label} <span style="color:var(--muted)">${P.filter(p=>p.cat===k).length}</span>`;
-  el.onclick=()=>{active.has(k)?active.delete(k):active.add(k); el.classList.toggle('off'); render();};
+  el.className='chip'; el.dataset.k=k; el.style.setProperty('--c',c.color);
+  el.innerHTML=`<span class="ic">${c.icon}</span>${c.label} <span class="n">${P.filter(p=>p.cat===k).length}</span>`;
+  el.onclick=()=>{ active.has(k)?active.delete(k):active.add(k); syncChips(); render(); };
   chips.appendChild(el);
 });
+function syncChips(){ allChip.classList.toggle('on', !active.size);
+  chips.querySelectorAll('.chip[data-k]').forEach(c=>c.classList.toggle('on', active.has(c.dataset.k))); }
+document.getElementById('legend').innerHTML = '<b>Метки</b><br>'+Object.values(CATS).map(c=>`<i style="background:${c.color}"></i>${c.label}`).join('<br>')+
+  '<br><i style="background:#ffd166"></i>ёлка стоит, огни с 15.12<br><i style="background:#c9ced8"></i>бледная — откроется позже';
 
 const q = document.getElementById('q'), onlyOpen = document.getElementById('onlyOpen');
 q.oninput = render; onlyOpen.onchange = render;
 let selected = null;
-
 function visible(p){
-  if(!active.has(p.cat)) return false;
+  if(active.size && !active.has(p.cat)) return false;
   if(onlyOpen.checked && p.state!=='open') return false;
   const s = q.value.trim().toLowerCase();
-  if(s && !(p.name+' '+p.addr+' '+p.desc+' '+(p.tip||'')+' '+p.when).toLowerCase().includes(s)) return false;
-  return true;
+  return !s || (p.name+' '+p.addr+' '+p.desc+' '+(p.tip||'')+' '+p.when).toLowerCase().includes(s);
 }
-
 function render(){
-  const list = document.getElementById('list');
   const vis = P.filter(visible);
-  P.forEach(p=>{ const m=markers[p.id]; visible(p)? m.addTo(map) : m.remove(); });
-  const tips = P.filter(p=>p.tip || p.ig);
+  P.forEach(p=>{ const k = markers[p.id], v = visible(p);
+    if(v && !k.on){ k.m.addTo(map); k.on=true; } else if(!v && k.on){ k.m.remove(); k.on=false; } });
+  const list = document.getElementById('list');
   list.innerHTML = `<div class="count">Показано ${vis.length} из ${P.length}</div>` +
    (!q.value && !onlyOpen.checked ? `<details class="ig"><summary>📱 Фишки из Instagram</summary><ul>
       <li><b>Pinky Bandinsky</b>: спецдесерт за 30 BYN — в подарок лосьон для тела Comfort Zone.</li>
@@ -279,53 +316,58 @@ function render(){
       <li><b>Сеть Cofix</b>: латте «Фисташковая ёлка», капучино «Сырный попкорн», раф «Морозная черника» — 7,9 BYN.</li>
       <li><b>Green City</b>: паровоз отправляется в начале каждого часа — приходите к :00.</li>
     </ul></details>` : '') +
-   vis.map(p=>{
-    const c=CATS[p.cat], st=STATE[p.state];
+   vis.map(p=>{ const c=CATS[p.cat];
     return `<div class="card ${selected===p.id?'active':''}" data-id="${p.id}">
-      <h3><span class="num" style="background:${c.color}">${p.n}</span><span>${esc(p.name)}</span></h3>
-      <div class="addr">${c.icon} ${esc(p.addr.replace(', Минск',''))}</div>
+      <h3><span class="ic" style="background:${c.color}1f">${c.icon}</span><span>${esc(p.name)}</span></h3>
+      <div class="addr">${esc(short(p.addr))}</div>
       ${photoBlock(p)}
-      <span class="badge ${st[0]}">${esc(p.status)}</span>${p.ig?'<span class="badge b-ig">из Instagram</span>':''}
+      <div class="badges"><span class="badge ${STATE[p.state]}">${esc(p.status)}</span>${p.ig?'<span class="badge b-ig">из Instagram</span>':''}</div>
       <p>${esc(p.desc)}</p>
       ${p.when?`<div class="when">🕒 ${esc(p.when)}</div>`:''}
       ${p.tip?`<div class="tip">📸 ${esc(p.tip)}</div>`:''}
-      <div class="links"><a href="${ymaps(p)}" target="_blank" onclick="event.stopPropagation()">Яндекс Карты</a><a href="${route(p)}" target="_blank" onclick="event.stopPropagation()">Маршрут</a></div>
+      <div class="links"><a href="${route(p)}" target="_blank" onclick="event.stopPropagation()">Маршрут</a><a href="${gis(p)}" target="_blank" onclick="event.stopPropagation()">2ГИС</a><a href="${ymaps(p)}" target="_blank" onclick="event.stopPropagation()">Яндекс Карты</a></div>
     </div>`;}).join('');
   list.querySelectorAll('.card').forEach(el=>el.onclick=()=>select(el.dataset.id,true));
 }
-
 function select(id, fly){
-  const prev = selected; selected = id;
-  if(prev && markers[prev]) markers[prev].setIcon(pinIcon(P.find(p=>p.id===prev)));
-  const p = P.find(p=>p.id===id);
-  markers[id].setIcon(pinIcon(p,true));
+  if(selected && markers[selected]) markers[selected].el.classList.remove('sel');
+  selected = id; const p = P.find(x=>x.id===id), k = markers[id];
+  k.el.classList.add('sel');
   history.replaceState(null,'','#p='+id);
-  if(fly){ map.flyTo([p.lat,p.lon], Math.max(map.getZoom(),15), {duration:.8}); setTimeout(()=>markers[id].openPopup(),850); }
+  if(fly){
+    Object.values(markers).forEach(o=>{ const pp=o.m.getPopup(); if(pp.isOpen()) pp.remove(); });
+    map.flyTo({center:[p.lon,p.lat], zoom:Math.max(map.getZoom(),16.2), pitch:is3d?55:0, speed:1.3, essential:true});
+    map.once('moveend', () => { if(!k.m.getPopup().isOpen()) k.m.togglePopup(); });
+  }
   document.querySelectorAll('.card').forEach(el=>el.classList.toggle('active', el.dataset.id===id));
   const el = document.querySelector(`.card[data-id="${id}"]`);
   if(el && !fly) el.scrollIntoView({behavior:'smooth',block:'center'});
 }
+let is3d = true;
+const b3d = document.getElementById('b3d'); b3d.classList.add('on');
+b3d.onclick = () => { is3d=!is3d; b3d.classList.toggle('on',is3d); map.easeTo({pitch: is3d && map.getZoom()>14 ? 55 : 0}); };
+document.getElementById('ball').onclick = () => map.fitBounds(BOUNDS,{padding:50, pitch:0});
 
 render();
-map.fitBounds(L.latLngBounds(P.filter(p=>p.lat<53.95).map(p=>[p.lat,p.lon])).pad(0.05));
-// ссылки на место: #p=<id> — показать место, #photo=<id> — открыть его фото
 function fromHash(){
   const m = location.hash.match(/^#(p|photo)=([\w-]+)/); if(!m) return;
   const p = P.find(x=>x.id===m[2]); if(!p) return;
   select(p.id, true);
-  if(m[1]==='photo') setTimeout(()=>openLb(p.id,0), 900);
+  if(m[1]==='photo') setTimeout(()=>openLb(p.id,0), 1200);
 }
-addEventListener('hashchange', fromHash); fromHash();
+addEventListener('hashchange', fromHash);
+map.on('load', fromHash);
 
-// лёгкий снег
+// снег в шапке
 (()=>{
   const cv=document.getElementById('snow'), ctx=cv.getContext('2d');
   if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   let W,H,fl=[];
-  const resize=()=>{W=cv.width=innerWidth;H=cv.height=innerHeight;fl=Array.from({length:Math.round(W*H/16000)},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.8+.4,s:Math.random()*.5+.2,d:Math.random()*Math.PI*2}))};
+  const resize=()=>{const r=cv.parentElement.getBoundingClientRect();W=cv.width=r.width;H=cv.height=r.height;
+    fl=Array.from({length:Math.round(W*H/2500)},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.6+.4,s:Math.random()*.4+.15,d:Math.random()*6}))};
   resize(); addEventListener('resize',resize);
-  (function tick(){ctx.clearRect(0,0,W,H);ctx.fillStyle='rgba(255,255,255,.55)';
-    for(const f of fl){f.y+=f.s;f.d+=.01;f.x+=Math.sin(f.d)*.3;if(f.y>H){f.y=-4;f.x=Math.random()*W}
+  (function tick(){ctx.clearRect(0,0,W,H);ctx.fillStyle='rgba(255,255,255,.7)';
+    for(const f of fl){f.y+=f.s;f.d+=.01;f.x+=Math.sin(f.d)*.25;if(f.y>H){f.y=-3;f.x=Math.random()*W}
       ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,7);ctx.fill();}
     requestAnimationFrame(tick)})();
 })();
