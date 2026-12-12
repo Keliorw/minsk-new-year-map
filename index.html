@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="data.js"></script>
+<script src="photos.js"></script>
 <style>
   :root{
     --bg:#0b1324; --panel:#111b30; --card:#16223b; --line:#24324f; --text:#e8eefb; --muted:#93a3c3;
@@ -68,6 +69,24 @@
   details.ig summary{cursor:pointer;font-weight:600;font-size:14px}
   details.ig ul{margin:8px 0 0;padding-left:18px;font-size:13px;color:#e3d6f5}
   details.ig li{margin-bottom:5px}
+  .ph{margin:8px 0 2px;position:relative;border-radius:10px;overflow:hidden;background:#0d1628;aspect-ratio:16/10;cursor:zoom-in}
+  .ph img{width:100%;height:100%;object-fit:cover;display:block}
+  .ph .cnt{position:absolute;right:7px;bottom:7px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;border-radius:7px;padding:2px 7px}
+  .ph .src{position:absolute;left:7px;bottom:7px;background:rgba(0,0,0,.55);color:#cfd8ea;font-size:11px;border-radius:6px;padding:2px 6px;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .noph{margin:8px 0 2px;border:1px dashed var(--line);border-radius:10px;padding:10px;font-size:12.5px;color:var(--muted);text-align:center}
+  .noph a{color:var(--blue)}
+  .pop-ph{width:100%;height:150px;object-fit:cover;border-radius:8px;margin:6px 0 2px;cursor:zoom-in;display:block}
+  #lb{position:fixed;inset:0;z-index:2000;background:rgba(4,8,18,.94);display:none;align-items:center;justify-content:center;flex-direction:column}
+  #lb.on{display:flex}
+  #lb img{max-width:92vw;max-height:78vh;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+  #lb .cap{margin-top:12px;color:#dfe6f5;font-size:14px;text-align:center;max-width:90vw}
+  #lb .cap a{color:var(--blue)}
+  #lb .ttl{color:var(--gold);font-weight:600;margin-bottom:10px;font-size:16px;text-align:center;padding:0 60px}
+  #lb button{position:absolute;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:26px;width:52px;height:52px;border-radius:50%;cursor:pointer}
+  #lb .prev{left:18px;top:50%} #lb .next{right:18px;top:50%} #lb .x{right:18px;top:18px;font-size:22px}
+  #lb .thumbs{display:flex;gap:6px;margin-top:12px}
+  #lb .thumbs img{width:64px;height:44px;object-fit:cover;border-radius:6px;opacity:.5;cursor:pointer;box-shadow:none}
+  #lb .thumbs img.on{opacity:1;outline:2px solid var(--gold)}
   canvas#snow{position:fixed;inset:0;pointer-events:none;z-index:1000}
   .mapwrap{position:relative}
   .toggleList{display:none}
@@ -82,6 +101,8 @@
 </head>
 <body>
 <canvas id="snow"></canvas>
+<div id="lb"><button class="x" title="Закрыть">✕</button><button class="prev">‹</button><button class="next">›</button>
+  <div class="ttl"></div><img alt=""><div class="cap"></div><div class="thumbs"></div></div>
 <div class="app">
   <aside>
     <header>
@@ -153,7 +174,9 @@ function pinIcon(p, sel){
 }
 function popupHtml(p){
   const st = STATE[p.state];
+  const ps = photos(p.id);
   return `<h4>${esc(p.name)}</h4><div class="addr">${esc(p.addr.replace(', Минск',''))}</div>
+    ${ps.length?`<img class="pop-ph" src="${esc(ps[0].u)}" referrerpolicy="no-referrer" data-pid="${p.id}" onerror="phErr(this)" title="Открыть фото (${ps.length})">`:''}
     <span class="badge ${st[0]}">${esc(p.status)}</span>
     <p>${esc(p.desc)}</p>
     ${p.when?`<div class="when">🕒 ${esc(p.when)}</div>`:''}
@@ -161,9 +184,58 @@ function popupHtml(p){
     <div class="links"><a href="${ymaps(p)}" target="_blank">Яндекс Карты</a><a href="${route(p)}" target="_blank">Маршрут</a></div>`;
 }
 
+const PH = window.PHOTOS || {};
+const IGLINK = {
+  relouis:'https://www.instagram.com/relouis.by/reel/DgpgvlwoTZ2/',
+  fornello:'https://www.instagram.com/p/Dgc3uC5oI5X/',
+  ticketpro:'https://www.instagram.com/ticketproby/reel/DgiFa8sxjKz/'
+};
+const photos = id => (PH[id]||[]).filter(x=>!x.bad);
+function markBad(id,u){ (PH[id]||[]).forEach(x=>{ if(x.u===u) x.bad=true; }); }
+function photoBlock(p){
+  const ps = photos(p.id);
+  if(!ps.length){
+    const ig = IGLINK[p.id];
+    return `<div class="noph">📷 Свежих фото пока нет${ig?` — <a href="${ig}" target="_blank" onclick="event.stopPropagation()">пост в Instagram</a>`:''}</div>`;
+  }
+  const f = ps[0];
+  return `<div class="ph" data-ph="${p.id}"><img loading="lazy" src="${esc(f.u)}" referrerpolicy="no-referrer" alt="${esc(p.name)}" data-pid="${p.id}" onerror="phErr(this)">
+    <span class="src">${esc(f.s)}</span>${ps.length>1?`<span class="cnt">📷 ${ps.length}</span>`:''}</div>`;
+}
+window.phErr = img => {
+  const id = img.dataset.pid; markBad(id, img.getAttribute('src'));
+  const ps = photos(id), box = img.closest('.ph, .leaflet-popup-content');
+  if(ps.length){ img.src = ps[0].u; const s = box && box.querySelector('.src'); if(s) s.textContent = ps[0].s;
+    const c = box && box.querySelector('.cnt'); if(c){ if(ps.length>1) c.textContent='📷 '+ps.length; else c.remove(); } }
+  else { const ph = img.closest('.ph'); if(ph) ph.outerHTML = '<div class="noph">📷 Фото не загрузилось</div>'; else img.remove(); }
+};
+// лайтбокс
+const lb = document.getElementById('lb'); let lbId=null, lbI=0;
+function openLb(id, i){ if(!photos(id).length) return; lbId=id; lbI=i||0; lb.classList.add('on'); drawLb(); }
+function drawLb(){
+  const ps = photos(lbId); if(!ps.length){ lb.classList.remove('on'); return; }
+  lbI = (lbI+ps.length)%ps.length; const f = ps[lbI], p = P.find(x=>x.id===lbId);
+  lb.querySelector('.ttl').textContent = p.name;
+  const im = lb.querySelector('img'); im.referrerPolicy='no-referrer'; im.src = f.u;
+  im.onerror = () => { markBad(lbId, f.u); drawLb(); };
+  lb.querySelector('.cap').innerHTML = `${f.c?esc(f.c)+' · ':''}Фото: <a href="${esc(f.l)}" target="_blank">${esc(f.s)}</a> · ${lbI+1}/${ps.length}`;
+  lb.querySelector('.thumbs').innerHTML = ps.length>1 ? ps.map((x,j)=>`<img src="${esc(x.u)}" referrerpolicy="no-referrer" class="${j===lbI?'on':''}" data-j="${j}">`).join('') : '';
+  lb.querySelectorAll('.thumbs img').forEach(t=>{ t.onclick=()=>{lbI=+t.dataset.j; drawLb();};
+    t.onerror=()=>{ const cur=photos(lbId)[lbI]; markBad(lbId, ps[+t.dataset.j].u); lbI=Math.max(0,photos(lbId).indexOf(cur)); drawLb(); }; });
+  lb.querySelector('.prev').style.display = lb.querySelector('.next').style.display = ps.length>1?'':'none';
+}
+lb.querySelector('.x').onclick = () => lb.classList.remove('on');
+lb.querySelector('.prev').onclick = e => { e.stopPropagation(); lbI--; drawLb(); };
+lb.querySelector('.next').onclick = e => { e.stopPropagation(); lbI++; drawLb(); };
+lb.onclick = e => { if(e.target===lb) lb.classList.remove('on'); };
+addEventListener('keydown', e => { if(!lb.classList.contains('on')) return;
+  if(e.key==='Escape') lb.classList.remove('on'); if(e.key==='ArrowLeft'){lbI--;drawLb();} if(e.key==='ArrowRight'){lbI++;drawLb();} });
+document.addEventListener('click', e => { const ph = e.target.closest('.ph, .pop-ph'); if(!ph) return; e.stopPropagation();
+  openLb(ph.dataset.ph || ph.dataset.pid, 0); }, true);
+
 const markers = {};
 P.forEach(p=>{
-  const m = L.marker([p.lat,p.lon],{icon:pinIcon(p),title:p.name}).bindPopup(popupHtml(p),{maxWidth:320});
+  const m = L.marker([p.lat,p.lon],{icon:pinIcon(p),title:p.name}).bindPopup(()=>popupHtml(p),{maxWidth:320});
   m.on('click',()=>select(p.id,false));
   markers[p.id]=m;
 });
@@ -196,7 +268,7 @@ function render(){
   P.forEach(p=>{ const m=markers[p.id]; visible(p)? m.addTo(map) : m.remove(); });
   const tips = P.filter(p=>p.tip || p.ig);
   list.innerHTML = `<div class="count">Показано ${vis.length} из ${P.length}</div>` +
-   (!q.value && !onlyOpen.checked ? `<details class="ig" open><summary>📱 Фишки из Instagram</summary><ul>
+   (!q.value && !onlyOpen.checked ? `<details class="ig"><summary>📱 Фишки из Instagram</summary><ul>
       <li><b>Pinky Bandinsky</b>: спецдесерт за 30 BYN — в подарок лосьон для тела Comfort Zone.</li>
       <li><b>Le Pigeon</b>: «самый новогодний какао» зимы.</li>
       <li><b>Vulitsa Ezha (12–13.12)</b>: хот-доги со вкусом оливье, Prosecco &amp; Оливье Bar, пивной глинтвейн.</li>
@@ -212,6 +284,7 @@ function render(){
     return `<div class="card ${selected===p.id?'active':''}" data-id="${p.id}">
       <h3><span class="num" style="background:${c.color}">${p.n}</span><span>${esc(p.name)}</span></h3>
       <div class="addr">${c.icon} ${esc(p.addr.replace(', Минск',''))}</div>
+      ${photoBlock(p)}
       <span class="badge ${st[0]}">${esc(p.status)}</span>${p.ig?'<span class="badge b-ig">из Instagram</span>':''}
       <p>${esc(p.desc)}</p>
       ${p.when?`<div class="when">🕒 ${esc(p.when)}</div>`:''}
@@ -226,6 +299,7 @@ function select(id, fly){
   if(prev && markers[prev]) markers[prev].setIcon(pinIcon(P.find(p=>p.id===prev)));
   const p = P.find(p=>p.id===id);
   markers[id].setIcon(pinIcon(p,true));
+  history.replaceState(null,'','#p='+id);
   if(fly){ map.flyTo([p.lat,p.lon], Math.max(map.getZoom(),15), {duration:.8}); setTimeout(()=>markers[id].openPopup(),850); }
   document.querySelectorAll('.card').forEach(el=>el.classList.toggle('active', el.dataset.id===id));
   const el = document.querySelector(`.card[data-id="${id}"]`);
@@ -234,6 +308,14 @@ function select(id, fly){
 
 render();
 map.fitBounds(L.latLngBounds(P.filter(p=>p.lat<53.95).map(p=>[p.lat,p.lon])).pad(0.05));
+// ссылки на место: #p=<id> — показать место, #photo=<id> — открыть его фото
+function fromHash(){
+  const m = location.hash.match(/^#(p|photo)=([\w-]+)/); if(!m) return;
+  const p = P.find(x=>x.id===m[2]); if(!p) return;
+  select(p.id, true);
+  if(m[1]==='photo') setTimeout(()=>openLb(p.id,0), 900);
+}
+addEventListener('hashchange', fromHash); fromHash();
 
 // лёгкий снег
 (()=>{
